@@ -1,96 +1,92 @@
-Система учёта заявок на лицензии программного обеспечения
-Лабораторная работа №1
+# Система учёта заявок на лицензии программного обеспечения
 
-Студент: Ефимов Александр
-Группа: ТРИС-2-23
-Тема: №26 — «Лицензия на программу»
+Лабораторные работы 1–12 · КГЭУ · ТРИС-2-23 · Ефимов Александр
 
-Описание
+Тема: №26 — «Лицензия на программу». Web-система регистрации и обработки заявок преподавателей на получение лицензий на ПО: создание → назначение администратора ПО → выполнение → закрытие.
 
-Web-система предназначена для регистрации и обработки заявок преподавателей на получение лицензий на программное обеспечение.
+## Стек
 
-Основной процесс системы:
+Node.js 22 (Vue 3 + Vite) · .NET 8 (ASP.NET Core, EF Core, Npgsql) · PostgreSQL 16
 
-создание заявки → назначение администратора ПО → выполнение → закрытие заявки.
+## Архитектура (схема ЛР2)
 
-Стек:
-Vue 3
-ASP.NET Core
-PostgreSQL
+```
+Vue 3 :5173  ──HTTP/JSON──►  ASP.NET Core :5000  ──SQL──►  PostgreSQL :5432
+```
 
-Документы:
-docs/project-proposal.md — заявка на тему
-docs/lab-01-requirements.md — техническое задание
-docs/architecture.md — схема из трёх узлов (ЛР2)
-docs/data-model.md — ER-диаграмма и проверка 3НФ (ЛР2)
-docs/api-contract.md — таблица API и примеры JSON (ЛР2)
-docs/requirements-matrix.md — критерий → поле → запрос (ЛР2)
+Прямой стрелки «браузер → база» нет: правила (валидация, роли, статусы) проверяет сервер.
 
-Запуск клиента (ЛР3)
+## Подготовка (чистое рабочее место)
 
-Нужен Node.js LTS. Из корня репозитория:
+1. Установить .NET SDK 8+, Node.js LTS, PostgreSQL 16. Создать базу:
+   ```
+   createdb course_license_requests
+   ```
+2. Строку подключения и секрет JWT задать локально (НЕ коммитится):
+   ```
+   cd backend
+   dotnet user-secrets init
+   dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=course_license_requests;Username=postgres;Password=ВАШ_ПАРОЛЬ"
+   dotnet user-secrets set "Jwt:Key" "длинная-строка-минимум-32-символа"
+   ```
+3. Применить миграции (создают таблицы `users`, `software_products`, `license_requests`):
+   ```
+   dotnet ef database update
+   ```
+4. Заполнить справочники и учебные данные:
+   ```
+   psql -d course_license_requests -f db/seed.sql
+   ```
 
-    cd frontend
-    npm install
-    npm run dev
+## Запуск
 
-Открыть адрес Vite, обычно http://localhost:5173. В браузере доступны три экрана: список заявок, создание заявки, вход (переключение кнопками в шапке).
+Терминал 1 — API:
+```
+cd backend
+dotnet run
+```
+→ Swagger: http://localhost:5000/swagger
 
-Запуск backend (ЛР7)
+Терминал 2 — клиент:
+```
+cd frontend
+npm install
+npm run dev
+```
+→ Открыть адрес Vite, обычно http://localhost:5173
 
-Нужен .NET SDK 8+. Из корня репозитория:
+Порты: Vue **5173**, API **5000**, PostgreSQL **5432** (CORS на сервере разрешён только для http://localhost:5173).
 
-    cd backend
-    dotnet restore
-    dotnet run
+## Учебные логины (пароли в БД хранятся хэшем PBKDF2)
 
-Факты:
+| Логин | Роль | Права |
+| --- | --- | --- |
+| `teacher1` | Преподаватель | создаёт заявки, назначает исполнителя |
+| `admin1` | Администратор ПО | меняет статус только своих заявок |
+| `admin2` | Администратор ПО | (для проверки отказа 403 на чужой заявке) |
+| `manager1` | Руководитель | просматривает |
 
-API: http://localhost:5000
-Swagger: http://localhost:5000/swagger (режим Development)
-Проверка доступности: http://localhost:5000/health
-Сведения: http://localhost:5000/info
+Пароль всех учёток: `Passw0rd!` (учебный контур). Вход: POST `/api/auth/login`, токен — в `Authorization: Bearer`; в Swagger — кнопка Authorize.
 
-Данные заявок пока в памяти, после перезапуска пропадут. /health проверяет только доступность процесса (liveness), а не создание заявки — настоящее создание появится в ЛР8.
+## Проверочный сценарий (три критерия ЛР1)
 
-REST-операции с заявками (ЛР8)
+1. Войти как `teacher1` → «Создать» → заполнить форму → **Создать** → в списке появилась заявка со статусом `New`.
+2. В её строке нажать **«Назначить admin1»** → исполнитель записан, статус остался `New`.
+3. Выйти, войти как `admin1` → в той же строке **«В работу»** → статус `InProgress`.
+4. Один и тот же `id`/`number` сверить в трёх местах: строка таблицы (UI), Response запроса в Network (F12), `SELECT id, number, title, status, assignee_user_id FROM license_requests WHERE id = …;` в psql.
+5. Остановить API (Ctrl+C), запустить снова → обновить страницу → запись на месте.
 
-    POST   /api/license-requests            создать (201)
-    GET    /api/license-requests            список (200, пустой — 200 и [])
-    GET    /api/license-requests/{id}       одна запись (200 / 404)
-    PATCH  /api/license-requests/{id}/assignee   назначить исполнителя (200)
-    PATCH  /api/license-requests/{id}/status     сменить статус (200 / 409)
+## Ограничения
 
-Коллекция запросов: docs/api-collection/license-requests.postman_collection.json — импортировать в Postman, базовый URL http://localhost:5000. Кто «пользователь» сегодня: заголовок X-User-Id (авторизация — ЛР11). Учебный сбой для демонстрации безопасного 500: тема, начинающаяся с "!!" (Development-only, описан в docs/reports/lab-08.md). Данные пока в памяти: после перезапуска сервера список пуст.
+- Данные постоянные (PostgreSQL), но восстановление после сбоя БД — вне курса.
+- Без входа действия запрещены: 401; чужие действия: 403; нарушение правил статусов: 409. DELETE нет — отмена это статус `Cancelled`.
+- Известные дефекты: `docs/known-defects.md`. Проверка критериев: `docs/acceptance-check.md`.
 
-PostgreSQL и SQL (ЛР9)
+## Документы
 
-Нужен установленный PostgreSQL. Пароль — тот, что задали при установке PostgreSQL, в файлы не кладём.
-
-    createdb course_license_requests
-    psql -d course_license_requests -f db/schema.sql
-    psql -d course_license_requests -f db/seed.sql
-    psql -d course_license_requests -f db/queries.sql
-
-Схема применима повторно (DROP ... IF EXISTS CASCADE в начале schema.sql — только учебное пересоздание, DELETE в приложении по-прежнему отсутствует). Серверный код C# к базе на этой работе не подключается.
-
-EF Core и PostgreSQL (ЛР10)
-
-Пакеты: Microsoft.EntityFrameworkCore.Design, Npgsql.EntityFrameworkCore.PostgreSQL; инструмент dotnet-ef.
-
-Строка подключения — НЕ в Git: задайте её локально через user-secrets (пароль свой, при установке PostgreSQL):
-
-    cd backend
-    dotnet user-secrets init
-    dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=course_license_requests;Username=postgres;Password=ВАШ_ПАРОЛЬ"
-
-Миграции:
-
-    dotnet ef migrations add InitialCreate
-    dotnet ef database update
-
-Папка Migrations в Git обязательна. Рестарт-тест: создали заявку через API → остановили API → запустили снова → GET по id возвращает ту же запись (данные в PostgreSQL, а не в памяти). Изменили модель — новая миграция, применённые не редактируются. schema.sql из ЛР9 — справка; источник схемы — миграции.
-
-После применения миграции заполните справочные данные (пользователи, продукты, учебные заявки):
-
-    psql -d course_license_requests -f db/seed.sql
+- `docs/project-proposal.md`, `docs/lab-01-requirements.md` — ЛР1
+- `docs/architecture.md`, `docs/data-model.md`, `docs/api-contract.md`, `docs/requirements-matrix.md` — ЛР2
+- `docs/reports/` — отчёты ЛР4–ЛР12
+- `docs/role-matrix.md` — матрица ролей (ЛР11)
+- `docs/api-collection/` — коллекция Postman (ЛР8)
+- `db/` — SQL-скрипты (ЛР9; схема-справка, источник схемы — миграции EF)

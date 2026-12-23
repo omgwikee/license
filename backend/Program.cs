@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text;
 using backend.Auth;
 using backend.Data;
@@ -40,7 +39,17 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
-// ЛР11: JWT-аутентификация (один способ — без cookie). Секрет подписи — в user-secrets.
+// ЛР12: CORS — разрешён ТОЛЬКО origin фронтенда (не *). Порт 5173 = клиент со схемы ЛР2.
+const string FrontendCorsPolicy = "Frontend";
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(FrontendCorsPolicy, policy =>
+        policy.WithOrigins("http://localhost:5173")
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
+// ЛР11: JWT-аутентификация. Секрет подписи — в user-secrets (Jwt:Key), не в Git.
 var jwtSection = builder.Configuration.GetSection(JwtSettings.SectionName);
 var jwtSettings = jwtSection.Get<JwtSettings>() ?? new JwtSettings();
 jwtSettings.Key = builder.Configuration["Jwt:Key"] ?? "dev-only-key-not-for-production-0123456789abcdef";
@@ -75,18 +84,20 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseCors(FrontendCorsPolicy); // до Authentication/Authorization
+
 app.UseAuthentication(); // кто ты (401)
 app.UseAuthorization();  // можно ли тебе (403)
 
 app.MapControllers();
 
-// Служебные адреса из ЛР7 (liveness) — без аутентификации, это проверки процесса.
+// Служебные адреса из ЛР7 (liveness) — без аутентификации.
 app.MapGet("/health", () => Results.Ok("ok")).AllowAnonymous();
 app.MapGet("/info", () => Results.Ok(new
 {
     app = "Система учёта заявок на лицензии ПО",
     environment = app.Environment.EnvironmentName,
-    lab = "ЛР11: вход и права"
+    lab = "ЛР12: сквозная сборка Vue + API + PostgreSQL"
 })).AllowAnonymous();
 
 app.Run();

@@ -1,9 +1,9 @@
-// API-клиент (ЛР6 + ЛР11): страницы знают только getTickets/createTicket.
-// USE_MOCK = true → работает без backend; в real-fetch ветке токен ЛР11 идёт в Authorization.
+// API-клиент (ЛР12): USE_MOCK=false — настоящий fetch на http://localhost:5000.
+// Mock отключён одним флагом; страницы по-прежнему видят только getTickets/createTicket/assignTicket.
 import { getToken } from './auth.js'
 import { mockGetTickets, mockCreate } from './mockTickets.js'
 
-const USE_MOCK = true
+const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') === 'true'
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL
 
@@ -15,12 +15,16 @@ function httpError(status) {
   return err
 }
 
-// Заголовки с JWT (если пользователь вошёл на /login).
 function authHeaders(extra = {}) {
   const token = getToken()
-  return token
-    ? { ...extra, Authorization: 'Bearer ' + token }
-    : { ...extra }
+  const h = token ? { ...extra, Authorization: 'Bearer ' + token } : { ...extra }
+  return h
+}
+
+function networkError() {
+  const err = new Error('Нет связи с сервером. Проверьте, что API запущен на ' + baseUrl)
+  err.kind = 'network'
+  return err
 }
 
 export async function getTickets() {
@@ -34,16 +38,7 @@ export async function getTickets() {
   try {
     response = await fetch(`${baseUrl}/api/license-requests`, { headers: authHeaders() })
   } catch {
-    // Сетевой отказ — не подменяем кодом 500.
-    const err = new Error('Нет связи с сервером. Проверьте, что приложение запущено.')
-    err.kind = 'network'
-    throw err
-  }
-  if (response.status === 401) {
-    const err = new Error('Требуется вход: войдите на экране «Вход»')
-    err.kind = 'http'
-    err.status = 401
-    throw err
+    throw networkError()
   }
   if (!response.ok) throw httpError(response.status)
   return await response.json()
@@ -64,21 +59,48 @@ export async function createTicket(body) {
       body: JSON.stringify(body)
     })
   } catch {
-    const err = new Error('Нет связи с сервером. Проверьте, что приложение запущено.')
-    err.kind = 'network'
-    throw err
+    throw networkError()
   }
-  if (response.status === 401) {
-    const err = new Error('Требуется вход: войдите на экране «Вход»')
-    err.kind = 'http'
-    err.status = 401
-    throw err
+  if (!response.ok) throw httpError(response.status)
+  return await response.json()
+}
+
+// PATCH .../assignee — действие Teacher (ЛР11). Используется экраном списка с ЛР12.
+export async function assignTicket(id, assigneeUserId) {
+  if (USE_MOCK) {
+    // В mock-режиме обновляем локально, чтобы кнопка не была мёртвой.
+    return { id, assigneeUserId }
   }
-  if (response.status === 403) {
-    const err = new Error('Недостаточно прав: заявки создаёт преподаватель')
-    err.kind = 'http'
-    err.status = 403
-    throw err
+
+  let response
+  try {
+    response = await fetch(`${baseUrl}/api/license-requests/${id}/assignee`, {
+      method: 'PATCH',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ assigneeUserId })
+    })
+  } catch {
+    throw networkError()
+  }
+  if (!response.ok) throw httpError(response.status)
+  return await response.json()
+}
+
+// PATCH .../status — действие SoftwareAdmin над своей заявкой (403 на чужую — с ЛР11).
+export async function changeStatus(id, status) {
+  if (USE_MOCK) {
+    return { id, status }
+  }
+
+  let response
+  try {
+    response = await fetch(`${baseUrl}/api/license-requests/${id}/status`, {
+      method: 'PATCH',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ status })
+    })
+  } catch {
+    throw networkError()
   }
   if (!response.ok) throw httpError(response.status)
   return await response.json()
