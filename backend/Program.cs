@@ -1,20 +1,25 @@
+using Microsoft.EntityFrameworkCore;
+using backend.Data;
 using backend.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Контроллеры (для /api/license-requests в ЛР8) и Swagger для Development.
+// Контроллеры (для /api/license-requests) и Swagger для Development.
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// DI: сервис правил регистрируется здесь; контроллер получает его через конструктор,
-// а не создаёт через new. Singleton — все запросы видят один общий список в памяти.
-// В ЛР10 вместо списка в памяти подставим работу с PostgreSQL, контроллер не меняется.
-builder.Services.AddSingleton<ILicenseRequestService, LicenseRequestService>();
+// EF Core + Npgsql: строка подключения по ключу ConnectionStrings:Default.
+// Настоящий пароль — в user-secrets (вне репозитория), не в appsettings.json.
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
+// DI: сервис правил — Scoped (потому что DbContext — Scoped; был Singleton в ЛР7,
+// когда данные жили в памяти). Контроллер по-прежнему не создаёт сервис через new.
+builder.Services.AddScoped<ILicenseRequestService, LicenseRequestService>();
 
 var app = builder.Build();
 
-// Swagger доступен в режиме Development.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -23,17 +28,14 @@ if (app.Environment.IsDevelopment())
 
 app.MapControllers();
 
-// Служебные адреса каркаса (Minimal API допустим для коротких служебных адресов).
-// GET /health — только проверка доступности процесса (liveness):
-// он НЕ принимает title/productId/description и НЕ доказывает, что создание заявок работает.
+// Служебные адреса каркаса из ЛР7 (liveness и сведения).
 app.MapGet("/health", () => Results.Ok("ok"));
 
-// GET /info — имя приложения, среда, учебная пометка.
 app.MapGet("/info", () => Results.Ok(new
 {
     app = "Система учёта заявок на лицензии ПО",
     environment = app.Environment.EnvironmentName,
-    lab = "ЛР7: каркас Web API"
+    lab = "ЛР10: EF Core + PostgreSQL"
 }));
 
 app.Run();

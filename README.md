@@ -73,3 +73,24 @@ PostgreSQL и SQL (ЛР9)
     psql -d course_license_requests -f db/queries.sql
 
 Схема применима повторно (DROP ... IF EXISTS CASCADE в начале schema.sql — только учебное пересоздание, DELETE в приложении по-прежнему отсутствует). Серверный код C# к базе на этой работе не подключается.
+
+EF Core и PostgreSQL (ЛР10)
+
+Пакеты: Microsoft.EntityFrameworkCore.Design, Npgsql.EntityFrameworkCore.PostgreSQL; инструмент dotnet-ef.
+
+Строка подключения — НЕ в Git: задайте её локально через user-secrets (пароль свой, при установке PostgreSQL):
+
+    cd backend
+    dotnet user-secrets init
+    dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=course_license_requests;Username=postgres;Password=ВАШ_ПАРОЛЬ"
+
+Миграции:
+
+    dotnet ef migrations add InitialCreate
+    dotnet ef database update
+
+Папка Migrations в Git обязательна. Рестарт-тест: создали заявку через API → остановили API → запустили снова → GET по id возвращает ту же запись (данные в PostgreSQL, а не в памяти). Изменили модель — новая миграция, применённые не редактируются. schema.sql из ЛР9 — справка; источник схемы — миграции.
+
+После применения миграции заполните справочные данные (пользователи, продукты, учебные заявки):
+
+    psql -d course_license_requests -f db/seed.sql
