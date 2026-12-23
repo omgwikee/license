@@ -1,5 +1,5 @@
-// API-клиент (ЛР12): USE_MOCK=false — настоящий fetch на http://localhost:5000.
-// Mock отключён одним флагом; страницы по-прежнему видят только getTickets/createTicket/assignTicket.
+// API-клиент (ЛР12+ЛР13): USE_MOCK=false — настоящий fetch на http://localhost:5000.
+// Страницы видят только функции модуля: getTickets, createTicket, assignTicket, changeStatus, getProducts.
 import { getToken } from './auth.js'
 import { mockGetTickets, mockCreate } from './mockTickets.js'
 
@@ -17,8 +17,7 @@ function httpError(status) {
 
 function authHeaders(extra = {}) {
   const token = getToken()
-  const h = token ? { ...extra, Authorization: 'Bearer ' + token } : { ...extra }
-  return h
+  return token ? { ...extra, Authorization: 'Bearer ' + token } : { ...extra }
 }
 
 function networkError() {
@@ -65,10 +64,28 @@ export async function createTicket(body) {
   return await response.json()
 }
 
-// PATCH .../assignee — действие Teacher (ЛР11). Используется экраном списка с ЛР12.
+// GET /api/products — справочник для выпадающего списка (ЛР13, D-01).
+export async function getProducts() {
+  if (USE_MOCK) {
+    return [
+      { id: 1, name: 'Microsoft Office' },
+      { id: 2, name: 'MATLAB' }
+    ]
+  }
+
+  let response
+  try {
+    response = await fetch(`${baseUrl}/api/products`, { headers: authHeaders() })
+  } catch {
+    throw networkError()
+  }
+  if (!response.ok) throw httpError(response.status)
+  return await response.json()
+}
+
+// PATCH .../assignee — действие Teacher (ЛР11).
 export async function assignTicket(id, assigneeUserId) {
   if (USE_MOCK) {
-    // В mock-режиме обновляем локально, чтобы кнопка не была мёртвой.
     return { id, assigneeUserId }
   }
 

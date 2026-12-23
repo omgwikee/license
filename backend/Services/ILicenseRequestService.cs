@@ -1,6 +1,20 @@
+using backend.Data;
 using backend.Models;
 
 namespace backend.Services;
+
+public record LicenseRequestResponse(
+    int Id,
+    string Number,
+    string Title,
+    string Description,
+    string Status,
+    int ProductId,
+    string ProductName,          // D-01 (ЛР13): имя справочника вместо голого productId
+    int CreatedByUserId,
+    string CreatedByUserName,    // D-02: ФИО создателя
+    int? AssigneeUserId,
+    string? AssigneeUserName);   // D-02: ФИО исполнителя вместо голого id
 
 public interface ILicenseRequestService
 {
@@ -8,11 +22,6 @@ public interface ILicenseRequestService
     IReadOnlyList<LicenseRequestResponse> GetAll();
     LicenseRequestResponse? GetById(int id);
     LicenseRequestResponse? Assign(int id, int assigneeUserId);
-    // null → запись не найдена; "conflict" → нарушение правила процесса; строка → успех.
+    // null → запись не найдена; "conflict" → 409; "forbidden" → 403; строка → успех.
     object? ChangeStatus(int id, string status, int userId);
 }
-
-// Ответ-структура сервиса (внутренняя); контроллер мапит её в DTO ответа.
-public record LicenseRequestResponse(
-    int Id, string Number, string Title, string Description,
-    string Status, int ProductId, int CreatedByUserId, int? AssigneeUserId);

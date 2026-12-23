@@ -1,12 +1,11 @@
 <script setup>
-// Страница списка (ЛР12): сквозной сценарий — вход → создание → назначение → статус.
-// Таблица показывает данные из API (USE_MOCK=false); кнопка «В работу» у исполнителя.
+// Страница списка (ЛР13): показывает productName и assigneeUserName из ответа API
+// (исправлены дефекты D-01/D-02 ЛР12 — вместо голых id).
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { getTickets, assignTicket, changeStatus } from '../api/tickets.js'
 import { getToken } from '../api/auth.js'
 import { items } from '../ticketsStore.js'
-import TicketTable from '../components/TicketTable.vue'
 
 const router = useRouter()
 
@@ -15,7 +14,7 @@ const errorText = ref('')
 const actionError = ref('')
 const busyId = ref(null)
 
-// Кто вошёл: из JWT (payload.id). Роль приходит в токене; действия проверяет сервер (403).
+// Кто вошёл: из JWT (payload.id, role). Проверки прав дублирует сервер (401/403).
 const me = computed(() => {
   try {
     const payload = JSON.parse(atob(getToken().split('.')[1]))
@@ -28,16 +27,17 @@ const me = computed(() => {
 const isTeacher = computed(() => me.value?.role === 'Teacher')
 const isAdmin = computed(() => me.value?.role === 'SoftwareAdmin')
 
-// Назначение: Teacher выбирает исполнителя (администратора ПО) — PATCH /assignee.
-const adminId = 2 // учебный id администратора ПО из seed (admin1)
+// Назначение admin1 (id=2 из seed). Список пользователей — ограничение, см. known-defects.
+const adminId = 2
 
 async function assign(item) {
   if (busyId.value) return
   busyId.value = item.id
   actionError.value = ''
   try {
-    await assignTicket(item.id, adminId)
-    item.assigneeUserId = adminId
+    const updated = await assignTicket(item.id, adminId)
+    item.assigneeUserId = updated.assigneeUserId
+    item.assigneeUserName = updated.assigneeUserName
   } catch (err) {
     actionError.value = err.message || 'Не удалось назначить исполнителя'
   } finally {
@@ -45,14 +45,14 @@ async function assign(item) {
   }
 }
 
-// В работу: SoftwareAdmin — только свою заявку; сервер проверит (403 на чужую).
+// В работу: SoftwareAdmin — только свою заявку; чужую сервер отклонит 403.
 async function startWork(item) {
   if (busyId.value) return
   busyId.value = item.id
   actionError.value = ''
   try {
-    await changeStatus(item.id, 'InProgress')
-    item.status = 'InProgress'
+    const updated = await changeStatus(item.id, 'InProgress')
+    item.status = updated.status
   } catch (err) {
     actionError.value = err.message || 'Не удалось сменить статус'
   } finally {
@@ -104,20 +104,18 @@ onMounted(load)
         <tbody>
           <tr v-for="item in items" :key="item.id">
             <td>{{ item.number }}</td>
-            <td>{{ item.productId }}</td>
+            <td>{{ item.productName }}</td>
             <td>{{ item.title }}</td>
             <td>{{ item.description }}</td>
-            <td>{{ item.assigneeUserId ?? '—' }}</td>
+            <td>{{ item.assigneeUserName ?? '—' }}</td>
             <td><span class="badge" :class="'status-' + item.status">{{ item.status }}</span></td>
             <td class="actions">
-              <!-- Назначить: только Teacher и только если исполнитель ещё не назначен -->
               <button
                 v-if="isTeacher && !item.assigneeUserId"
                 type="button"
                 :disabled="busyId === item.id"
                 @click="assign(item)"
               >{{ busyId === item.id ? '…' : 'Назначить admin1' }}</button>
-              <!-- В работу: только SoftwareAdmin и только своя (сервер откажет 403 на чужую) -->
               <button
                 v-if="isAdmin && item.assigneeUserId === me?.id && item.status === 'New'"
                 type="button"
@@ -138,21 +136,23 @@ onMounted(load)
       <button type="button" @click="load">Повторить</button>
     </template>
 
-    <p class="hint">Данные из API ({{ 'http://localhost:5000' }}), mock выключен. Один id — в UI, Network и SQL.</p>
+    <p class="hint">Данные из API на http://localhost:5000, mock выключен. Продукт и исполнитель — именами из БД.</p>
   </main>
 </template>
 
 <style scoped>
 .page {
-  max-width: 860px;
+  max-width: 900px;
   margin: 0 auto;
   padding: 16px 20px 40px;
 }
-.who {
+.who,
+.state,
+.hint {
   color: #5c6470;
 }
-.state {
-  color: #5c6470;
+.hint {
+  font-size: 0.9em;
 }
 table {
   width: 100%;
@@ -191,9 +191,5 @@ th {
 }
 .error {
   color: #b42318;
-}
-.hint {
-  color: #5c6470;
-  font-size: 0.9em;
 }
 </style>

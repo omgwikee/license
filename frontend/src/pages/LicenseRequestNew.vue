@@ -1,10 +1,9 @@
 <script setup>
-// Форма создания: клиентская валидация (как в ЛР5), затем createTicket из API-модуля.
-// id и number берутся ЦЕЛИКОМ из ответа — клиент их не вычисляет.
-// Защита от двойного submit: isSubmitting + :disabled + ранний return, флаг снимается в finally.
-import { ref } from 'vue'
+// Форма создания (ЛР13): выбор продукта из справочника GET /api/products (D-01),
+// валидация, createTicket; после успеха — переход на список.
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { createTicket } from '../api/tickets.js'
+import { createTicket, getProducts } from '../api/tickets.js'
 import { applyCreated } from '../ticketsStore.js'
 
 const router = useRouter()
@@ -13,9 +12,17 @@ const form = ref({ title: '', productId: 0, description: '' })
 const errors = ref({ title: '', productId: '', description: '' })
 const apiError = ref('')
 const isSubmitting = ref(false)
+const products = ref([])
+
+onMounted(async () => {
+  try {
+    products.value = await getProducts()
+  } catch {
+    // Список продуктов недоступен — останется ручной ввод числа (ограничение).
+  }
+})
 
 function onCreate() {
-  // Двойной клик / Enter во время незавершённого запроса — дубликат не создаём.
   if (isSubmitting.value) return
 
   const title = form.value.title.trim()
@@ -30,7 +37,7 @@ function onCreate() {
     return
   }
   if (!Number.isInteger(productId) || productId <= 0) {
-    errors.value.productId = 'Выберите существующий продукт (целое число больше 0)'
+    errors.value.productId = 'Выберите программный продукт из списка'
     return
   }
   if (description.length < 10 || description.length > 500) {
@@ -41,21 +48,22 @@ function onCreate() {
   isSubmitting.value = true
   createTicket({ title, productId, description })
     .then((created) => {
-      // created — целиком ответ сервера/мока: id, number, status: 'New'.
       applyCreated(created)
       form.value = { title: '', productId: 0, description: '' }
       router.push('/')
     })
     .catch((err) => {
-      // Три разных отказа — три разных текста (см. отчёт ЛР6).
       if (err.kind === 'network') {
         apiError.value = 'Нет связи с сервером. Проверьте, что приложение запущено.'
+      } else if (err.status === 401) {
+        apiError.value = 'Требуется вход: войдите на экране «Вход».'
+      } else if (err.status === 403) {
+        apiError.value = 'Недостаточно прав: заявки создаёт преподаватель.'
       } else if (err.status === 400) {
         apiError.value = 'Проверьте поля формы.'
       } else {
         apiError.value = 'Сервер не смог обработать запрос.'
       }
-      // Поля не очищаем — человек может исправить данные.
     })
     .finally(() => {
       isSubmitting.value = false
@@ -71,8 +79,11 @@ function onCreate() {
       <input id="title" name="title" v-model="form.title" autofocus />
       <p v-if="errors.title" class="error">{{ errors.title }}</p>
 
-      <label for="productId">Программный продукт (productId из справочника)</label>
-      <input id="productId" name="productId" type="number" min="1" v-model.number="form.productId" />
+      <label for="productId">Программный продукт</label>
+      <select id="productId" name="productId" v-model.number="form.productId">
+        <option value="0" disabled>— выберите продукт —</option>
+        <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option>
+      </select>
       <p v-if="errors.productId" class="error">{{ errors.productId }}</p>
 
       <label for="description">Описание, 10–500 символов</label>
@@ -85,7 +96,7 @@ function onCreate() {
         {{ isSubmitting ? 'Создаём…' : 'Создать' }}
       </button>
     </form>
-    <p class="hint">Запись создаётся через API-модуль (mock с задержкой ~500 мс; в ЛР12 — настоящий fetch на порт 5000).</p>
+    <p class="hint">Создание через API (POST /api/license-requests → 201). Создавать может преподаватель.</p>
   </main>
 </template>
 
@@ -105,7 +116,8 @@ function onCreate() {
   font-weight: 600;
 }
 .form input,
-.form textarea {
+.form textarea,
+.form select {
   padding: 8px 10px;
   border: 1px solid #b8bec8;
   border-radius: 6px;
