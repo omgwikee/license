@@ -25,3 +25,13 @@ docs/architecture.md — схема из трёх узлов (ЛР2)
 docs/data-model.md — ER-диаграмма и проверка 3НФ (ЛР2)
 docs/api-contract.md — таблица API и примеры JSON (ЛР2)
 docs/requirements-matrix.md — критерий → поле → запрос (ЛР2)
+
+Запуск клиента (ЛР3)
+
+Нужен Node.js LTS. Из корня репозитория:
+
+    cd frontend
+    npm install
+    npm run dev
+
+Открыть адрес Vite, обычно http://localhost:5173. В браузере доступны три экрана: список заявок, создание заявки, вход (переключение кнопками в шапке).
