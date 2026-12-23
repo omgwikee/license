@@ -1,0 +1,118 @@
+{
+  "info": {
+    "name": "ЛР8 — LicenseRequests API (КГЭУ, ТРИС-2-23)",
+    "description": "Коллекция запросов REST главного объекта. Импортировать в Postman, базовый URL http://localhost:5000. Создание (201), короткая тема (400), несуществующий id (404), статус без исполнителя (409), назначение и статус (200).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" }
+  ],
+  "item": [
+    {
+      "name": "1. POST создать — 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-User-Id", "value": "2" }
+        ],
+        "url": "{{baseUrl}}/api/license-requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Лицензия MATLAB для кафедры\",\n  \"productId\": 2,\n  \"description\": \"Нужна лицензия для лабораторных работ\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. POST короткая тема — 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-User-Id", "value": "2" }
+        ],
+        "url": "{{baseUrl}}/api/license-requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"abc\",\n  \"productId\": 2,\n  \"description\": \"Слишком короткая тема для проверки\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. GET список — 200 []",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/license-requests"
+      }
+    },
+    {
+      "name": "4. GET несуществующий id — 404",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/license-requests/999999"
+      }
+    },
+    {
+      "name": "5. PATCH статус без исполнителя — 409",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-User-Id", "value": "2" }
+        ],
+        "url": "{{baseUrl}}/api/license-requests/1/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}"
+        }
+      }
+    },
+    {
+      "name": "6. PATCH назначить исполнителя — 200",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-User-Id", "value": "2" }
+        ],
+        "url": "{{baseUrl}}/api/license-requests/1/assignee",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 5\n}"
+        }
+      }
+    },
+    {
+      "name": "7. PATCH статус исполнителем — 200",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-User-Id", "value": "5" }
+        ],
+        "url": "{{baseUrl}}/api/license-requests/1/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}"
+        }
+      }
+    },
+    {
+      "name": "8. POST учебный сбой — 500 ProblemDetails",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-User-Id", "value": "2" }
+        ],
+        "url": "{{baseUrl}}/api/license-requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"!!Учебный сбой сервиса\",\n  \"productId\": 2,\n  \"description\": \"Проверка безопасной ошибки 500 и лога\"\n}"
+        }
+      }
+    }
+  ]
+}

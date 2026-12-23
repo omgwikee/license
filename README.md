@@ -52,3 +52,13 @@ Swagger: http://localhost:5000/swagger (режим Development)
 Сведения: http://localhost:5000/info
 
 Данные заявок пока в памяти, после перезапуска пропадут. /health проверяет только доступность процесса (liveness), а не создание заявки — настоящее создание появится в ЛР8.
+
+REST-операции с заявками (ЛР8)
+
+    POST   /api/license-requests            создать (201)
+    GET    /api/license-requests            список (200, пустой — 200 и [])
+    GET    /api/license-requests/{id}       одна запись (200 / 404)
+    PATCH  /api/license-requests/{id}/assignee   назначить исполнителя (200)
+    PATCH  /api/license-requests/{id}/status     сменить статус (200 / 409)
+
+Коллекция запросов: docs/api-collection/license-requests.postman_collection.json — импортировать в Postman, базовый URL http://localhost:5000. Кто «пользователь» сегодня: заголовок X-User-Id (авторизация — ЛР11). Учебный сбой для демонстрации безопасного 500: тема, начинающаяся с "!!" (Development-only, описан в docs/reports/lab-08.md). Данные пока в памяти: после перезапуска сервера список пуст.
