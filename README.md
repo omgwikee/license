@@ -35,3 +35,20 @@ docs/requirements-matrix.md — критерий → поле → запрос (
     npm run dev
 
 Открыть адрес Vite, обычно http://localhost:5173. В браузере доступны три экрана: список заявок, создание заявки, вход (переключение кнопками в шапке).
+
+Запуск backend (ЛР7)
+
+Нужен .NET SDK 8+. Из корня репозитория:
+
+    cd backend
+    dotnet restore
+    dotnet run
+
+Факты:
+
+API: http://localhost:5000
+Swagger: http://localhost:5000/swagger (режим Development)
+Проверка доступности: http://localhost:5000/health
+Сведения: http://localhost:5000/info
+
+Данные заявок пока в памяти, после перезапуска пропадут. /health проверяет только доступность процесса (liveness), а не создание заявки — настоящее создание появится в ЛР8.
