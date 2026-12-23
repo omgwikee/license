@@ -1,57 +1,65 @@
 <script setup>
-// Страница создания заявки: v-model на все поля, productId — число (.number),
-// @submit.prevent — Enter и кнопка не перезагружают страницу.
-// Валидация клиентская (правила курса): сервер повторит её в ЛР8.
+// Форма создания: клиентская валидация (как в ЛР5), затем createTicket из API-модуля.
+// id и number берутся ЦЕЛИКОМ из ответа — клиент их не вычисляет.
+// Защита от двойного submit: isSubmitting + :disabled + ранний return, флаг снимается в finally.
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { addItem } from '../ticketsStore.js'
+import { createTicket } from '../api/tickets.js'
+import { applyCreated } from '../ticketsStore.js'
 
 const router = useRouter()
 
-const form = ref({
-  title: '',
-  productId: 0,
-  description: ''
-})
-
-// Ошибки хранятся по полям — показываются рядом с каждым полем.
-const errors = ref({
-  title: '',
-  productId: '',
-  description: ''
-})
+const form = ref({ title: '', productId: 0, description: '' })
+const errors = ref({ title: '', productId: '', description: '' })
+const apiError = ref('')
+const isSubmitting = ref(false)
 
 function onCreate() {
-  // .value — только в script; в template Vue разворачивает ref сам.
+  // Двойной клик / Enter во время незавершённого запроса — дубликат не создаём.
+  if (isSubmitting.value) return
+
   const title = form.value.title.trim()
   const description = form.value.description.trim()
   const productId = form.value.productId
 
   errors.value = { title: '', productId: '', description: '' }
+  apiError.value = ''
 
-  // title: 5–80 символов после trim (один пробел тоже отклоняется).
   if (title.length < 5 || title.length > 80) {
     errors.value.title = 'Тема: от 5 до 80 символов'
     return
   }
-  // productId: целое число больше нуля (не строка "2" — спасибо v-model.number).
   if (!Number.isInteger(productId) || productId <= 0) {
     errors.value.productId = 'Выберите существующий продукт (целое число больше 0)'
     return
   }
-  // description: 10–500 символов после trim.
   if (description.length < 10 || description.length > 500) {
     errors.value.description = 'Описание: от 10 до 500 символов'
     return
   }
 
-  // Валидно — добавляем в общий массив (единственный, из ticketsStore.js).
-  addItem({ title, productId, description })
-
-  // Успех: очистить ошибки и форму, перейти на список.
-  errors.value = { title: '', productId: '', description: '' }
-  form.value = { title: '', productId: 0, description: '' }
-  router.push('/')
+  isSubmitting.value = true
+  createTicket({ title, productId, description })
+    .then((created) => {
+      // created — целиком ответ сервера/мока: id, number, status: 'New'.
+      applyCreated(created)
+      form.value = { title: '', productId: 0, description: '' }
+      router.push('/')
+    })
+    .catch((err) => {
+      // Три разных отказа — три разных текста (см. отчёт ЛР6).
+      if (err.kind === 'network') {
+        apiError.value = 'Нет связи с сервером. Проверьте, что приложение запущено.'
+      } else if (err.status === 400) {
+        apiError.value = 'Проверьте поля формы.'
+      } else {
+        apiError.value = 'Сервер не смог обработать запрос.'
+      }
+      // Поля не очищаем — человек может исправить данные.
+    })
+    .finally(() => {
+      isSubmitting.value = false
+    })
 }
 </script>
 
@@ -71,9 +79,13 @@ function onCreate() {
       <textarea id="description" name="description" rows="4" v-model="form.description"></textarea>
       <p v-if="errors.description" class="error">{{ errors.description }}</p>
 
-      <button type="submit">Создать</button>
+      <p v-if="apiError" class="error">{{ apiError }}</p>
+
+      <button type="submit" :disabled="isSubmitting">
+        {{ isSubmitting ? 'Создаём…' : 'Создать' }}
+      </button>
     </form>
-    <p class="hint">Запись добавляется в общий массив ticketsStore.js. После F5 пропадёт — ожидаемо: сервера и БД пока нет.</p>
+    <p class="hint">Запись создаётся через API-модуль (mock с задержкой ~500 мс; в ЛР12 — настоящий fetch на порт 5000).</p>
   </main>
 </template>
 
@@ -103,6 +115,10 @@ function onCreate() {
   margin-top: 16px;
   padding: 10px 18px;
   cursor: pointer;
+}
+.form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 .error {
   margin: 0;

@@ -1,39 +1,12 @@
 import { ref } from 'vue'
 
-// Единственный общий массив заявок (учебный store без Pinia).
-// Имена полей — как в договоре API ЛР2: number, title, productId, status.
-export const items = ref([
-  {
-    id: 1,
-    number: 'ЗЛ-101',
-    title: 'Лицензия MATLAB для кафедры',
-    productId: 2,
-    status: 'New'
-  },
-  {
-    id: 2,
-    number: 'ЗЛ-102',
-    title: 'Продление лицензии Microsoft Office',
-    productId: 1,
-    status: 'InProgress'
-  }
-])
+// Общий список заявок. Источник данных — API-модуль (src/api/tickets.js),
+// страницы не создают собственных копий массива.
+// С ЛР6 id/number/status приходят из ответа API (мока) — на клиенте не вычисляются.
+export const items = ref([])
 
-// Учебный счётчик id (следующий свободный). В ЛР6 источник id/number — ответ API.
-export const nextId = ref(3)
-
-// Единственная точка добавления заявки: form должна быть уже валидной.
-export function addItem({ title, productId, description }) {
-  const id = nextId.value
-  const record = {
-    id,
-    number: `ЗЛ-${100 + id}`,
-    title,
-    productId,
-    description,
-    status: 'New'
-  }
+// Добавить созданную запись (целиком из ответа сервера/мока) в общий список.
+export function applyCreated(record) {
   items.value.push(record)
-  nextId.value = id + 1
   return record
 }
