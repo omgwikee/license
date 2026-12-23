@@ -62,3 +62,14 @@ REST-операции с заявками (ЛР8)
     PATCH  /api/license-requests/{id}/status     сменить статус (200 / 409)
 
 Коллекция запросов: docs/api-collection/license-requests.postman_collection.json — импортировать в Postman, базовый URL http://localhost:5000. Кто «пользователь» сегодня: заголовок X-User-Id (авторизация — ЛР11). Учебный сбой для демонстрации безопасного 500: тема, начинающаяся с "!!" (Development-only, описан в docs/reports/lab-08.md). Данные пока в памяти: после перезапуска сервера список пуст.
+
+PostgreSQL и SQL (ЛР9)
+
+Нужен установленный PostgreSQL. Пароль — тот, что задали при установке PostgreSQL, в файлы не кладём.
+
+    createdb course_license_requests
+    psql -d course_license_requests -f db/schema.sql
+    psql -d course_license_requests -f db/seed.sql
+    psql -d course_license_requests -f db/queries.sql
+
+Схема применима повторно (DROP ... IF EXISTS CASCADE в начале schema.sql — только учебное пересоздание, DELETE в приложении по-прежнему отсутствует). Серверный код C# к базе на этой работе не подключается.
