@@ -21,3 +21,7 @@ PostgreSQL
 Документы:
 docs/project-proposal.md — заявка на тему
 docs/lab-01-requirements.md — техническое задание
+docs/architecture.md — схема из трёх узлов (ЛР2)
+docs/data-model.md — ER-диаграмма и проверка 3НФ (ЛР2)
+docs/api-contract.md — таблица API и примеры JSON (ЛР2)
+docs/requirements-matrix.md — критерий → поле → запрос (ЛР2)
