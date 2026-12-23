@@ -18,3 +18,22 @@ export const items = ref([
     status: 'InProgress'
   }
 ])
+
+// Учебный счётчик id (следующий свободный). В ЛР6 источник id/number — ответ API.
+export const nextId = ref(3)
+
+// Единственная точка добавления заявки: form должна быть уже валидной.
+export function addItem({ title, productId, description }) {
+  const id = nextId.value
+  const record = {
+    id,
+    number: `ЗЛ-${100 + id}`,
+    title,
+    productId,
+    description,
+    status: 'New'
+  }
+  items.value.push(record)
+  nextId.value = id + 1
+  return record
+}
