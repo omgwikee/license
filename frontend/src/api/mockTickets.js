@@ -5,8 +5,10 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // Внутренний массив мока — имитация таблицы БД.
 const rows = [
-  { id: 1, number: 'ЗЛ-101', title: 'Лицензия MATLAB для кафедры', productId: 2, status: 'New' },
-  { id: 2, number: 'ЗЛ-102', title: 'Продление лицензии Microsoft Office', productId: 1, status: 'InProgress' }
+  { id: 1, number: 'ЗЛ-101', title: 'Лицензия MATLAB для кафедры', productId: 2, status: 'New', description: 'Нужна лицензия для лабораторных работ по моделированию' },
+  { id: 2, number: 'ЗЛ-102', title: 'Продление лицензии Microsoft Office', productId: 1, status: 'InProgress', description: 'Истекает лицензия на рабочей станции' },
+  // ЛР11 (XSS-демо): описание со скриптом. В таблице выводится через {{ }} — виден текст, alert НЕ выполняется.
+  { id: 3, number: 'ЗЛ-103', title: 'Проверка безопасного вывода', productId: 1, status: 'Closed', description: '<script>alert(1)</script>' }
 ]
 
 let nextMockId = 3

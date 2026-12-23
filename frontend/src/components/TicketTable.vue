@@ -1,6 +1,8 @@
 <script setup>
 // Таблица только рисует то, что ей передали через props.
 // Своего массива нет, копию props не создаёт.
+// Пользовательский текст выводится ТОЛЬКО через интерполяцию {{ }} (ЛР11, XSS):
+// опасный HTML в описании виден как текст, скрипт не выполняется.
 defineProps({
   items: { type: Array, required: true }
 })
@@ -13,6 +15,7 @@ defineProps({
         <th>Номер</th>
         <th>Программный продукт</th>
         <th>Тема</th>
+        <th>Описание</th>
         <th>Статус</th>
       </tr>
     </thead>
@@ -21,6 +24,7 @@ defineProps({
         <td>{{ item.number }}</td>
         <td>{{ item.productId }}</td>
         <td>{{ item.title }}</td>
+        <td>{{ item.description }}</td>
         <td><span class="badge" :class="'status-' + item.status">{{ item.status }}</span></td>
       </tr>
     </tbody>

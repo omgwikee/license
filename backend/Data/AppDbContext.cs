@@ -22,6 +22,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.Id).HasColumnName("id").UseIdentityByDefaultColumn();
             e.Property(x => x.Login).HasColumnName("login").HasMaxLength(100);
             e.Property(x => x.FullName).HasColumnName("full_name").HasMaxLength(200);
+            e.Property(x => x.PasswordHash).HasColumnName("password_hash").HasMaxLength(500);
             e.Property(x => x.Role).HasColumnName("role").HasMaxLength(50);
             e.HasIndex(x => x.Login).IsUnique();
             e.ToTable(t => t.HasCheckConstraint("users_role_check",

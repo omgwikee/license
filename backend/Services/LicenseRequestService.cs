@@ -79,15 +79,19 @@ public class LicenseRequestService : ILicenseRequestService
         var item = _db.LicenseRequests.FirstOrDefault(r => r.Id == id);
         if (item is null) return null; // 404
 
-        // Правило процесса (не длина поля!): в работу — только когда исполнитель назначен.
-        if (status == "InProgress" && item.AssigneeUserId is null)
+        // Правила процесса (ЛР11): различаем 409 и 403.
+        if (status == "InProgress" || status == "Closed")
         {
-            return "conflict"; // 409
-        }
-        // ЛР11 введёт авторизацию; сегодня «чужой» переход тоже 409 (403 не вводим).
-        if (status == "InProgress" && item.AssigneeUserId != userId)
-        {
-            return "conflict"; // 409
+            // Правило процесса: в работу/закрыть — только с назначенным исполнителем → 409.
+            if (item.AssigneeUserId is null)
+            {
+                return "conflict"; // 409
+            }
+            // Чужая запись: исполнитель другой → 403 (личность известна, действие не её).
+            if (item.AssigneeUserId != userId)
+            {
+                return "forbidden"; // 403
+            }
         }
 
         item.Status = status;

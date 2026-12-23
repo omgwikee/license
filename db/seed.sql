@@ -1,9 +1,11 @@
--- ЛР9. Учебные данные: 3 пользователя (по ролям), 2 продукта, заявки во всех ЧЕТЫРЁХ статусах.
+-- ЛР9/ЛР11. Учебные данные: пользователи (пароли — хэш PBKDF2 от 'Passw0rd!', НЕ исходный текст),
+-- 2 продукта, заявки во всех ЧЕТЫРЁХ статусах. Столбец password_hash добавлен миграцией ЛР11.
 
-INSERT INTO users (login, full_name, role) VALUES
-  ('teacher1',  'Ефимов Александр',  'Teacher'),
-  ('admin1',    'Петров Дмитрий',    'SoftwareAdmin'),
-  ('manager1',  'Сидорова Анна',     'Manager');
+INSERT INTO users (login, full_name, role, password_hash) VALUES
+  ('teacher1',  'Ефимов Александр',  'Teacher',       '100000.g908OR6nXBGua9rwHtKf9Q==.NpqSeE0g6V5F0cLGfbEyso5XJ/u+zeLxuQuxSMdaAfw='),
+  ('admin1',    'Петров Дмитрий',    'SoftwareAdmin', '100000.6Vnvk3P2XXIoIAjW7jJKDA==.JMNb/B/SCukK/uP8HdQ+cfqUSfFgyzpk9NDhwa2nQEk='),
+  ('admin2',    'Кузнецов Олег',     'SoftwareAdmin', '100000.Am2kQ6tBAiWxdUUHLCDLng==.5yk6jLpv382KtB0cUBRiM8c/1vSlF/b+SOtLlJYSkMM='),
+  ('manager1',  'Сидорова Анна',     'Manager',       '100000.C2T8K6zN0ozYzkZTOfJfeQ==.NhK8iHAklebpPWvxCTYRdqux7/DY/+27rMc7+fxNcwA=');
 
 INSERT INTO software_products (name) VALUES
   ('Microsoft Office'),
@@ -17,6 +19,5 @@ INSERT INTO license_requests (number, title, description, product_id, status, cr
   ('ЗЛ-104', 'Лицензия MATLAB для нового преподавателя','Новый сотрудник, нужен доступ к MATLAB',                 2, 'Cancelled',  now() - interval '1 day',  1, NULL);
 
 -- Проверка CHECK: вставка статуса Done должна ОТКЛОНИТЬСЯ ограничением.
--- Раскомментируйте для демонстрации отказа (в рабочем seed оставляем закомментированной):
 -- INSERT INTO license_requests (number, title, description, product_id, status, created_by_user_id)
 -- VALUES ('ЗЛ-105', 'Проверка ограничения', 'Строка со статусом Done должна быть отклонена', 1, 'Done', 1);

@@ -1,17 +1,26 @@
-// API-клиент. Страницы знают только getTickets и createTicket — URL и mock им не видны.
-// USE_MOCK = true → работает без backend; в ЛР12 переключаем на настоящий fetch без изменения экранов.
+// API-клиент (ЛР6 + ЛР11): страницы знают только getTickets/createTicket.
+// USE_MOCK = true → работает без backend; в real-fetch ветке токен ЛР11 идёт в Authorization.
+import { getToken } from './auth.js'
 import { mockGetTickets, mockCreate } from './mockTickets.js'
 
 const USE_MOCK = true
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL
 
-// Ошибка несёт род: 'http' (сервер ответил кодом 4xx/5xx) или 'network' (ответа не было).
+// Ошибка несёт род: 'http' (сервер ответил 4xx/5xx) или 'network' (ответа не было).
 function httpError(status) {
   const err = new Error('HTTP ' + status)
   err.kind = 'http'
   err.status = status
   return err
+}
+
+// Заголовки с JWT (если пользователь вошёл на /login).
+function authHeaders(extra = {}) {
+  const token = getToken()
+  return token
+    ? { ...extra, Authorization: 'Bearer ' + token }
+    : { ...extra }
 }
 
 export async function getTickets() {
@@ -23,11 +32,17 @@ export async function getTickets() {
 
   let response
   try {
-    response = await fetch(`${baseUrl}/api/license-requests`)
+    response = await fetch(`${baseUrl}/api/license-requests`, { headers: authHeaders() })
   } catch {
-    // Сетевой отказ (URL неверный, сервер не запущен, нет сети) — не подменяем кодом 500.
-    const err = new Error('Нет связи с сервером')
+    // Сетевой отказ — не подменяем кодом 500.
+    const err = new Error('Нет связи с сервером. Проверьте, что приложение запущено.')
     err.kind = 'network'
+    throw err
+  }
+  if (response.status === 401) {
+    const err = new Error('Требуется вход: войдите на экране «Вход»')
+    err.kind = 'http'
+    err.status = 401
     throw err
   }
   if (!response.ok) throw httpError(response.status)
@@ -45,12 +60,24 @@ export async function createTicket(body) {
   try {
     response = await fetch(`${baseUrl}/api/license-requests`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(body)
     })
   } catch {
-    const err = new Error('Нет связи с сервером')
+    const err = new Error('Нет связи с сервером. Проверьте, что приложение запущено.')
     err.kind = 'network'
+    throw err
+  }
+  if (response.status === 401) {
+    const err = new Error('Требуется вход: войдите на экране «Вход»')
+    err.kind = 'http'
+    err.status = 401
+    throw err
+  }
+  if (response.status === 403) {
+    const err = new Error('Недостаточно прав: заявки создаёт преподаватель')
+    err.kind = 'http'
+    err.status = 403
     throw err
   }
   if (!response.ok) throw httpError(response.status)

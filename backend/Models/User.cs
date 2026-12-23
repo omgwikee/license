@@ -7,4 +7,6 @@ public class User
     public string Login { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty; // Teacher | SoftwareAdmin | Manager
+    // Хэш пароля (PBKDF2 с солью), НЕ исходный текст и не Base64-«шифр».
+    public string PasswordHash { get; set; } = string.Empty;
 }

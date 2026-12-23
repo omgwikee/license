@@ -1,30 +1,51 @@
 <script setup>
-// Страница входа: заготовка без настоящей авторизации.
+// Экран входа (ЛР11): отправляет POST /api/auth/login, JWT сохраняется.
+// Настоящий вход вместо заглушки ЛР3; ошибки показываются текстом.
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { login } from '../api/auth.js'
 
-const login = ref({
-  login: '',
-  password: ''
-})
+const router = useRouter()
 
-function submitLogin() {
-  window.alert('Авторизация появится вместе с сервером (ЛР5+).')
+const form = ref({ login: '', password: '' })
+const error = ref('')
+const isSubmitting = ref(false)
+
+function onSubmit() {
+  if (isSubmitting.value) return
+  error.value = ''
+  isSubmitting.value = true
+  login(form.value.login, form.value.password)
+    .then(() => {
+      form.value = { login: '', password: '' }
+      router.push('/')
+    })
+    .catch((err) => {
+      error.value = err.message
+    })
+    .finally(() => {
+      isSubmitting.value = false
+    })
 }
 </script>
 
 <template>
   <main class="page">
     <h1>Вход</h1>
-    <form class="form" @submit.prevent="submitLogin">
+    <form class="form" @submit.prevent="onSubmit" novalidate>
       <label for="login">Логин</label>
-      <input id="login" name="login" v-model="login.login" autocomplete="username" />
+      <input id="login" name="login" v-model="form.login" autocomplete="username" />
 
       <label for="password">Пароль</label>
-      <input id="password" name="password" type="password" v-model="login.password" autocomplete="current-password" />
+      <input id="password" name="password" type="password" v-model="form.password" autocomplete="current-password" />
 
-      <button type="submit">Войти</button>
+      <p v-if="error" class="error">{{ error }}</p>
+
+      <button type="submit" :disabled="isSubmitting">
+        {{ isSubmitting ? 'Входим…' : 'Войти' }}
+      </button>
     </form>
-    <p class="hint">Заготовка экрана. Настоящая проверка пароля появится вместе с сервером.</p>
+    <p class="hint">Учебные учётки: teacher1 / Passw0rd! (создаёт и назначает), admin1 / Passw0rd! (меняет статус своих). Пароли в БД хранятся хэшем.</p>
   </main>
 </template>
 
@@ -53,6 +74,15 @@ function submitLogin() {
   margin-top: 16px;
   padding: 10px 18px;
   cursor: pointer;
+}
+.form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.error {
+  margin: 0;
+  color: #b42318;
+  font-size: 0.9em;
 }
 .hint {
   color: #5c6470;

@@ -37,3 +37,10 @@ public class StatusDto
     [RegularExpression("New|InProgress|Closed|Cancelled", ErrorMessage = "Статус: New, InProgress, Closed, Cancelled")]
     public string Status { get; set; } = string.Empty;
 }
+
+// Тело входа (ЛР11).
+public class LoginDto
+{
+    [Required] public string Login { get; set; } = string.Empty;
+    [Required] public string Password { get; set; } = string.Empty;
+}
