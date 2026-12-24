@@ -1,7 +1,20 @@
+# зависимости и сборка
 node_modules/
 dist/
+
+# служебные файлы
 .DS_Store
 *.local
 npm-debug.log*
+
+# локальные переменные окружения (шаблон .env.example остаётся в Git)
 frontend/.env
 .env
+
+# артефакты сборки .NET
+**/bin/
+**/obj/
+
+# артефакты сборки .NET (ревью 7.2)
+**/bin/
+**/obj/
