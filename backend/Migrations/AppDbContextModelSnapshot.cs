@@ -86,9 +86,81 @@ namespace backend.Migrations
                     b.HasIndex("Status")
                         .HasDatabaseName("license_requests_status_idx");
 
-                    b.ToTable("license_requests", null, t =>
+                    b.ToTable("license_requests", (string)null);
+                });
+
+            modelBuilder.Entity("backend.Models.RequestStatus", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("NameRu")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name_ru");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("request_statuses", (string)null);
+
+                    b.HasData(
+                        new
                         {
-                            t.HasCheckConstraint("license_requests_status_check", "status IN ('New', 'InProgress', 'Closed', 'Cancelled')");
+                            Code = "New",
+                            NameRu = "Новая"
+                        },
+                        new
+                        {
+                            Code = "InProgress",
+                            NameRu = "В работе"
+                        },
+                        new
+                        {
+                            Code = "Closed",
+                            NameRu = "Закрыта"
+                        },
+                        new
+                        {
+                            Code = "Cancelled",
+                            NameRu = "Отменена"
+                        });
+                });
+
+            modelBuilder.Entity("backend.Models.Role", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("NameRu")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name_ru");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "Teacher",
+                            NameRu = "Преподаватель"
+                        },
+                        new
+                        {
+                            Code = "SoftwareAdmin",
+                            NameRu = "Администратор ПО"
+                        },
+                        new
+                        {
+                            Code = "Manager",
+                            NameRu = "Руководитель"
                         });
                 });
 
@@ -153,10 +225,9 @@ namespace backend.Migrations
                     b.HasIndex("Login")
                         .IsUnique();
 
-                    b.ToTable("users", null, t =>
-                        {
-                            t.HasCheckConstraint("users_role_check", "role IN ('Teacher', 'SoftwareAdmin', 'Manager')");
-                        });
+                    b.HasIndex("Role");
+
+                    b.ToTable("users", (string)null);
                 });
 
             modelBuilder.Entity("backend.Models.LicenseRequest", b =>
@@ -178,11 +249,26 @@ namespace backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("backend.Models.RequestStatus", null)
+                        .WithMany()
+                        .HasForeignKey("Status")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("AssigneeUser");
 
                     b.Navigation("CreatedByUser");
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("backend.Models.User", b =>
+                {
+                    b.HasOne("backend.Models.Role", null)
+                        .WithMany()
+                        .HasForeignKey("Role")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

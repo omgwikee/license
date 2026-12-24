@@ -1,0 +1,14 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "ConnectionStrings": {
+    "Default": "Host=localhost;Port=5432;Database=course_license_requests;Username=postgres;Password=<ПАРОЛЬ_POSTGRES_ЛОКАЛЬНО>"
+  },
+  "Jwt": {
+    "Key": "<ДЛИННЫЙ_СЛУЧАЙНЫЙ_КЛЮЧ_МИНИМУМ_32_СИМВОЛА>"
+  }
+}

@@ -4,6 +4,14 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { getTickets, assignTicket, changeStatus } from '../api/tickets.js'
+
+// Русские подписи статусов (замечание ревью 3.2): коды в API остаются английскими.
+const statusLabels = {
+  New: 'Новая',
+  InProgress: 'В работе',
+  Closed: 'Закрыта',
+  Cancelled: 'Отменена',
+}
 import { getToken } from '../api/auth.js'
 import { items } from '../ticketsStore.js'
 
@@ -108,7 +116,7 @@ onMounted(load)
             <td>{{ item.title }}</td>
             <td>{{ item.description }}</td>
             <td>{{ item.assigneeUserName ?? '—' }}</td>
-            <td><span class="badge" :class="'status-' + item.status">{{ item.status }}</span></td>
+            <td><span class="badge" :class="'status-' + item.status">{{ statusLabels[item.status] || item.status }}</span></td>
             <td class="actions">
               <button
                 v-if="isTeacher && !item.assigneeUserId"

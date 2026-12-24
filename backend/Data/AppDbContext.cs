@@ -12,6 +12,8 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<SoftwareProduct> SoftwareProducts => Set<SoftwareProduct>();
     public DbSet<LicenseRequest> LicenseRequests => Set<LicenseRequest>();
+        public DbSet<Role> Roles => Set<Role>();
+        public DbSet<RequestStatus> RequestStatuses => Set<RequestStatus>();
 
     protected override void OnModelCreating(ModelBuilder mb)
     {
@@ -25,8 +27,8 @@ public class AppDbContext : DbContext
             e.Property(x => x.PasswordHash).HasColumnName("password_hash").HasMaxLength(500);
             e.Property(x => x.Role).HasColumnName("role").HasMaxLength(50);
             e.HasIndex(x => x.Login).IsUnique();
-            e.ToTable(t => t.HasCheckConstraint("users_role_check",
-                "role IN ('Teacher', 'SoftwareAdmin', 'Manager')"));
+            // Ревью 9.3: роль — FK на справочник roles (вместо CHECK). Код роли остаётся строкой в API.
+            e.HasOne<Role>().WithMany().HasForeignKey(x => x.Role).OnDelete(DeleteBehavior.Restrict);
         });
 
         mb.Entity<SoftwareProduct>(e =>
@@ -57,12 +59,38 @@ public class AppDbContext : DbContext
             e.HasIndex(x => x.Status).HasDatabaseName("license_requests_status_idx");
             e.HasIndex(x => x.ProductId).HasDatabaseName("license_requests_product_id_idx");
 
-            e.ToTable(t => t.HasCheckConstraint("license_requests_status_check",
-                "status IN ('New', 'InProgress', 'Closed', 'Cancelled')"));
+            // Ревью 9.3: статус — FK на справочник request_statuses (вместо CHECK).
+            e.HasOne<RequestStatus>().WithMany().HasForeignKey(x => x.Status).OnDelete(DeleteBehavior.Restrict);
 
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.CreatedByUser).WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.AssigneeUser).WithMany().HasForeignKey(x => x.AssigneeUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Справочники (ревью 9.3): данные заливаются миграцией (HasData), чтобы FK сходился сразу.
+        mb.Entity<Role>(e =>
+        {
+            e.ToTable("roles");
+            e.HasKey(x => x.Code);
+            e.Property(x => x.Code).HasColumnName("code").HasMaxLength(50);
+            e.Property(x => x.NameRu).HasColumnName("name_ru").HasMaxLength(100);
+            e.HasData(
+                new Role { Code = "Teacher", NameRu = "Преподаватель" },
+                new Role { Code = "SoftwareAdmin", NameRu = "Администратор ПО" },
+                new Role { Code = "Manager", NameRu = "Руководитель" });
+        });
+
+        mb.Entity<RequestStatus>(e =>
+        {
+            e.ToTable("request_statuses");
+            e.HasKey(x => x.Code);
+            e.Property(x => x.Code).HasColumnName("code").HasMaxLength(20);
+            e.Property(x => x.NameRu).HasColumnName("name_ru").HasMaxLength(50);
+            e.HasData(
+                new RequestStatus { Code = "New", NameRu = "Новая" },
+                new RequestStatus { Code = "InProgress", NameRu = "В работе" },
+                new RequestStatus { Code = "Closed", NameRu = "Закрыта" },
+                new RequestStatus { Code = "Cancelled", NameRu = "Отменена" });
         });
     }
 }
