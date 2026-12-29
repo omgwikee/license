@@ -1,9 +1,10 @@
-// API-клиент (ЛР12+ЛР13): USE_MOCK=false — настоящий fetch на http://localhost:5000.
+// API-клиент (ЛР12+ЛР13): по умолчанию (ревью 12.1) — настоящий API на http://localhost:5000;
+// mock включается только явным VITE_USE_MOCK=true (в .env или .env.local).
 // Страницы видят только функции модуля: getTickets, createTicket, assignTicket, changeStatus, getProducts.
 import { getToken } from './auth.js'
 import { mockGetTickets, mockCreate } from './mockTickets.js'
 
-const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') === 'true'
+const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'false') === 'true'
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL
 

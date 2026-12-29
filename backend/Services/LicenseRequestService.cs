@@ -83,19 +83,25 @@ public class LicenseRequestService : ILicenseRequestService
         var item = _db.LicenseRequests.FirstOrDefault(r => r.Id == id);
         if (item is null) return null; // 404
 
-        // Правила процесса (ЛР11): различаем 409 и 403.
-        if (status == "InProgress" || status == "Closed")
+        // Ревью 11.2 (КРИТИЧНО): серверная проверка прав для ЛЮБОЙ смены статуса
+        // (docs/role-matrix.md). Статус меняет только назначенный исполнитель;
+        // Teacher и Manager — 403, чужая запись — 403, без исполнителя — 409.
+        if (status is not ("New" or "InProgress" or "Closed" or "Cancelled"))
         {
-            // Правило процесса: в работу/закрыть — только с назначенным исполнителем → 409.
-            if (item.AssigneeUserId is null)
-            {
-                return "conflict"; // 409
-            }
-            // Чужая запись: исполнитель другой → 403 (личность известна, действие не её).
-            if (item.AssigneeUserId != userId)
-            {
-                return "forbidden"; // 403
-            }
+            return "badstatus"; // 400: недопустимое значение статуса
+        }
+        var changer = _db.Users.Find(userId);
+        if (changer is null || changer.Role != "SoftwareAdmin")
+        {
+            return "forbidden"; // 403: менять статус может только администратор ПО
+        }
+        if (item.AssigneeUserId is null)
+        {
+            return "conflict"; // 409: правило процесса — без исполнителя статус не меняется
+        }
+        if (item.AssigneeUserId != userId)
+        {
+            return "forbidden"; // 403: чужая запись
         }
 
         item.Status = status;

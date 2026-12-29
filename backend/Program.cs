@@ -52,7 +52,13 @@ builder.Services.AddCors(options =>
 // ЛР11: JWT-аутентификация. Секрет подписи — в user-secrets (Jwt:Key), не в Git.
 var jwtSection = builder.Configuration.GetSection(JwtSettings.SectionName);
 var jwtSettings = jwtSection.Get<JwtSettings>() ?? new JwtSettings();
-jwtSettings.Key = builder.Configuration["Jwt:Key"] ?? "dev-only-key-not-for-production-0123456789abcdef";
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    throw new InvalidOperationException(
+        "Jwt:Key не задан: пропишите секрет в user-secrets (dotnet user-secrets set \"Jwt:Key\" \"<случайный ключ, не короче 32 символов>\"). Секрет подписи JWT не хранится в коде (ревью 11.1).");
+}
+jwtSettings.Key = jwtKey;
 builder.Services.AddSingleton(jwtSettings);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

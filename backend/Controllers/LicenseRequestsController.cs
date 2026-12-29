@@ -85,10 +85,15 @@ public class LicenseRequestsController : ControllerBase
             _logger.LogWarning("ChangeStatus not found; id={Id}", id);
             return NotFound();
         }
+        if (result is "badstatus")
+        {
+            return Problem(statusCode: 400, title: "Недопустимый статус",
+                detail: "Статус должен быть одним из: New, InProgress, Closed, Cancelled");
+        }
         if (result is "conflict")
         {
             return Problem(statusCode: 409, title: "Действие противоречит состоянию процесса",
-                detail: "Нельзя перевести в InProgress/Closed без назначенного исполнителя");
+                detail: "Нельзя менять статус заявки без назначенного исполнителя");
         }
         if (result is "forbidden")
         {
